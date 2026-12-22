@@ -68,14 +68,15 @@
   var strike = $('[data-ui=label] .was span'), rooms = Object.keys(sets).filter(function (k) { return k !== 'wall' && k !== 'film'; }).map(function (k) { return { el: sets[k], a: 0, b: 0, on: true }; });
   var DAY = 8.4, LEN = parseFloat(takeS.style.getPropertyValue('--len')) - 1, NIGHT = .868, IN = 8.13, OPEN = 9.24, OUT = 9.76, WALL = 10.6;       // screens of scroll: the film arrives, is open, leaves, the wall stands
   var bandC = $('[data-bandc]'), bandBi = bandB.firstElementChild, bandCi = bandC.firstElementChild, stage = $('[data-stage]'), curs = $$('[data-cur]'), vid = $('[data-vid]'), vplay = $('[data-vplay]'), film = $('[data-film]');
-  var G = null, SC = { p: 0, s: 0 }, M = { x: 0, tx: 0 }, inView = true, wh = '', T0 = [], PQ = -1;
+  var G = null, SC = { p: 0, s: 0 }, M = { x: 0, tx: 0 }, inView = true, wh = '', T0 = [], PQ = -1, rough = true;
 
   function measure() {
     var vw = root.clientWidth, ph = upright.matches, tall = ph, L = {}, C = {}, k;
     for (k in sets) { L[k] = sets[k].offsetLeft; C[k] = sets[k].offsetLeft + sets[k].offsetWidth / 2 - vw / 2; }
     var w = $('.wrap', bar).offsetWidth, gut = (vw - w) / 2, x0 = tall ? sets.street.offsetWidth * .5049 - vw / 2 : vw * .019, dr = vw * (ph ? .1 : .045);
     if (!tall) C.house = L.house + sets.house.offsetWidth / 2 - vw * .64;
-    var from = world.getBoundingClientRect().left; ['film', 'wall'].forEach(function (n) { L[n] = sets[n].getBoundingClientRect().left - from; });      // to the exact edge, not the nearest whole pixel
+    /* to the exact edge, not the nearest whole pixel; not while the opening zooms the picture (then settle measures again) */
+    rough = !!A.length; if (!rough) { var from = world.getBoundingClientRect().left; ['film', 'wall'].forEach(function (n) { L[n] = sets[n].getBoundingClientRect().left - from; }); }
     var N1 = tall ? C.night + dr : Math.min(C.night + dr, L.film - vw + 2), N0 = N1 - dr * 2.2;
     put(title, 'left', (x0 + gut).toFixed(1) + 'px');
     var track = path([0, .034, .128, .212, .288, .386, .632, .715, .782, NIGHT].map(function (v) { return v * DAY; }).concat([IN, OUT, WALL, LEN]), [x0, x0 + vw * .012, C.shop - dr, C.shop + dr, C.pack - dr, C.pack + dr, C.house - dr * .8, C.house + dr * .8, N0, N1, L.film, L.film, L.wall, L.wall]);
@@ -169,7 +170,7 @@
     if (!lead) return; lead.classList.add('is-open');
     try { lead.firstElementChild.animate([{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: 520, fill: 'forwards' }).onfinish = drop; } catch (e) { drop(); }
   }
-  function settle() { drop(); root.classList.add('is-in'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); gsap.ticker.lagSmoothing(0); paint(true); if (!still && !calm && !jump) prepare(); }
+  function settle() { drop(); root.classList.add('is-in'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); gsap.ticker.lagSmoothing(0); if (rough) measure(); else paint(true); if (!still && !calm && !jump) prepare(); }
   function build() {
     measure();
     var tt = $$('.tt', title).filter(function (t) { return getComputedStyle(t).display !== 'none'; })[0], rows = $$('.tl', tt), full = tt.offsetHeight, z = mv(0, 0), veil = $$('[data-veil] b'), dx = G.vw * (upright.matches ? .5 : .09);
@@ -188,7 +189,7 @@
     beat(2.5, function () { if (lenis) lenis.start(); }); clock = beat(3.5, settle);
   }
   var started = false;
-  if (calm || jump || still) { measure(); settle(); }
+  if (calm || jump || still) settle();
   else (function () {
     if (lenis) lenis.stop();
     var ph0 = $('.street__ph');
