@@ -65,17 +65,21 @@
   var pops = [['[data-ui=chat] [data-pop]', [[.133, .158], [.166, .18]]], ['[data-ui=label] [data-pop]', [[.293, .315], [.342, .358]]], ['[data-ui=pay] [data-pop]', [[.798, .816]]]].reduce(function (a, g) {
     $$(g[0]).forEach(function (el, i) { a.push({ el: el, a: g[1][i][0], b: g[1][i][1] }); }); return a;
   }, []);
-  var strike = $('[data-ui=label] .was span'), rooms = Object.keys(sets).filter(function (k) { return k !== 'wall'; }).map(function (k) { return { el: sets[k], a: 0, b: 0, on: true }; });
-  var G = null, SC = { p: 0 }, M = { x: 0, tx: 0 }, inView = true, wh = '', T0 = [], PQ = -1;
+  var strike = $('[data-ui=label] .was span'), rooms = Object.keys(sets).filter(function (k) { return k !== 'wall' && k !== 'film'; }).map(function (k) { return { el: sets[k], a: 0, b: 0, on: true }; });
+  var DAY = 8.4, LEN = parseFloat(takeS.style.getPropertyValue('--len')) - 1, NIGHT = .868, IN = 8.13, OPEN = 9.24, OUT = 9.76, WALL = 10.6;       // screens of scroll: the film arrives, is open, leaves, the wall stands
+  var bandC = $('[data-bandc]'), bandBi = bandB.firstElementChild, bandCi = bandC.firstElementChild, stage = $('[data-stage]'), curs = $$('[data-cur]'), vid = $('[data-vid]'), vplay = $('[data-vplay]'), film = $('[data-film]');
+  var G = null, SC = { p: 0, s: 0 }, M = { x: 0, tx: 0 }, inView = true, wh = '', T0 = [], PQ = -1;
 
   function measure() {
     var vw = root.clientWidth, ph = upright.matches, tall = ph, L = {}, C = {}, k;
     for (k in sets) { L[k] = sets[k].offsetLeft; C[k] = sets[k].offsetLeft + sets[k].offsetWidth / 2 - vw / 2; }
     var w = $('.wrap', bar).offsetWidth, gut = (vw - w) / 2, x0 = tall ? sets.street.offsetWidth * .5049 - vw / 2 : vw * .019, dr = vw * (ph ? .1 : .045);
     if (!tall) C.house = L.house + sets.house.offsetWidth / 2 - vw * .64;
-    var N1 = tall ? C.night + dr : Math.min(C.night + dr, L.wall - vw + 2), N0 = N1 - dr * 2.2;
+    var from = world.getBoundingClientRect().left; ['film', 'wall'].forEach(function (n) { L[n] = sets[n].getBoundingClientRect().left - from; });      // to the exact edge, not the nearest whole pixel
+    var N1 = tall ? C.night + dr : Math.min(C.night + dr, L.film - vw + 2), N0 = N1 - dr * 2.2;
     put(title, 'left', (x0 + gut).toFixed(1) + 'px');
-    var cam = path([0, .034, .128, .212, .288, .386, .632, .715, .782, .868, .968, 1], [x0, x0 + vw * .012, C.shop - dr, C.shop + dr, C.pack - dr, C.pack + dr, C.house - dr * .8, C.house + dr * .8, N0, N1, L.wall, L.wall]);
+    var track = path([0, .034, .128, .212, .288, .386, .632, .715, .782, NIGHT].map(function (v) { return v * DAY; }).concat([IN, OUT, WALL, LEN]), [x0, x0 + vw * .012, C.shop - dr, C.shop + dr, C.pack - dr, C.pack + dr, C.house - dr * .8, C.house + dr * .8, N0, N1, L.film, L.film, L.wall, L.wall]);
+    var cam = function (p) { return track(p * DAY); };
     var bw = bike.offsetWidth, r0 = L.road + vw * .035, end = L.house - bw - vw * (ph ? .04 : .035);
     var ride = function (p) { return between(cam(p) + vw * (ph ? mix(.1, .18, ease((p - .42) / .2)) : mix(.25, .33, ease((p - .42) / .2))), r0, end, vw * .045); };
     var S = $('.pin', takeS).offsetHeight - lens.offsetTop - band.offsetHeight, sx = path([0, .3, .5, .66, .78, 1], [tall ? .68 : .79, .6, .42, tall ? .3 : .185, .12, .1].map(function (v) { return v * vw; })), sy = path([0, .12, .3, .5, .665, .76, 1], [.36, .24, .2, .26, .4, 1.1, 1.1].map(function (v) { return v * S; }));
@@ -84,14 +88,30 @@
       if (o.name === 'road') { var ww = o.now.offsetWidth; o.base = L.road + sets.road.offsetWidth / 2; o.path = function (p) { return between(cam(p) + vw * (tall ? .5 : .54), L.road + ww / 2 + 26, L.house - ww / 2 - 34, vw * .03); }; }
     });
     rooms.forEach(function (r) { r.a = r.el.offsetLeft; r.b = r.a + r.el.offsetWidth; });
-    G = { ph: ph, vw: vw, cam: cam, ride: ride, L: L, C: C, r: bike.offsetWidth * .1544, r0: r0, bw: bw, wall: L.wall, x0: x0, sx: sx, sy: sy };
+    G = { ph: ph, vw: vw, cam: track, ride: ride, L: L, C: C, r: bike.offsetWidth * .1544, r0: r0, bw: bw, wall: L.wall, x0: x0, sx: sx, sy: sy, film: screen(vw, S, band.offsetHeight, ph) };
     paint(true);
+  }
+
+  /* the film fills the picture between the bars; when it plays with sound the lower bar makes room for the whole of it. Upright screens: whole from the start, the question stands above and below */
+  function screen(vw, S, bd, up) {
+    var w = vid.offsetWidth, h = vid.offsetHeight, rest = 'translate3d(0,' + (-bd / 2).toFixed(1) + 'px,0) scale(' + (up ? 1 : Math.max(vw / w, S / h)).toFixed(4) + ')';
+    return { rest: rest, a: up ? [0, -h / 2] : [-curs[0].offsetWidth - 2, 0], b: up ? [0, h / 2] : [curs[1].offsetWidth + 2, 0], o: -1 };
+  }
+  function paintFilm(s, force) {
+    var F = G.film, o = ease((s - IN - .1) / (OPEN - IN - .12)), on = s > 7.2 && s < 10.7, i;
+    if (on !== F.on || force) { F.on = on; put(vid, 'visibility', on ? 'inherit' : 'hidden'); }
+    if (!on && !force) return;
+    if (o !== F.o || force) {
+      F.o = o; [F.a, F.b].forEach(function (v, i) { tx(curs[i], v[0] * o, v[1] * o); put(curs[i], 'visibility', o > .999 && !G.ph ? 'hidden' : 'inherit'); });
+      i = clamp((o - .72) / .24, 0, 1); put(vplay, 'opacity', i.toFixed(3)); put(vplay, 'pointerEvents', i > .5 ? 'auto' : 'none');
+    }
+    if (force) put(vid, 'transform', takeS.classList.contains('is-film') && !G.ph ? 'none' : F.rest);
   }
 
   function paint(force) {
     if (!G) return;
-    var p = SC.p, x = G.cam(p), i, j, q;
-    tx(world, -x);
+    var s = SC.s, p = SC.p = Math.min(NIGHT, s / DAY), x = G.cam(s), i, j, q, c;
+    put(world, 'transform', 'translate3d(' + (-x).toFixed(2) + 'px,0,0)');
     for (i = 0; i < rooms.length; i++) { q = rooms[i].a < x + G.vw * 1.5 && rooms[i].b > x - G.vw * .5; if (q !== rooms[i].on) { rooms[i].on = q; rooms[i].el.style.visibility = q ? '' : 'hidden'; } }
     /* the day goes by */
     var t = [ease((p - .2) / .09), ease((p - .4) / .09), ease((p - .56) / .08), ease((p - .72) / .06)];
@@ -123,9 +143,10 @@
     if (strike) { q = (clamp((p - .312) / .014, 0, 1) * 100).toFixed(0) + '%'; if (q !== strike.__st) { strike.__st = q; strike.style.setProperty('--st', q); } }
     q = clamp((p - .652) / .02, 0, 1); if (q !== PQ || force) { PQ = q; put(parcel, 'opacity', ease(q * 1.7).toFixed(3)); put(parcel, 'transform', q >= 1 ? 'none' : 'translate3d(0,' + ((1 - out(q)) * -34).toFixed(1) + 'px,0)'); }
     /* the lower bar */
-    q = ease((p - .004) / .03);
-    if (phone.matches) { put(bandA, 'transform', 'translate3d(0,' + (q * 101).toFixed(2) + '%,0)'); put(bandB, 'transform', 'none'); }
-    else { put(bandA, 'transform', 'translate3d(0,' + (q * -101).toFixed(2) + '%,0)'); put(bandB, 'transform', 'translate3d(0,' + ((1 - q) * 101).toFixed(2) + '%,0)'); }
+    q = ease((p - .004) / .03); c = ease((s - 7.46) / .44);
+    put(bandA, 'transform', 'translate3d(0,' + (q * (phone.matches ? 101 : -101)).toFixed(2) + '%,0)'); put(bandBi, 'transform', 'translate3d(0,' + ((phone.matches ? 0 : (1 - q) * 101) - c * 101).toFixed(2) + '%,0)');
+    put(bandB, 'visibility', c > .995 ? 'hidden' : 'inherit'); put(bandCi, 'transform', 'translate3d(0,' + ((1 - c) * 101).toFixed(2) + '%,0)'); put(bandC, 'visibility', c > .005 ? 'inherit' : 'hidden');
+    paintFilm(s, force);
     put(bandA, 'visibility', q > .995 ? 'hidden' : 'inherit');
     q = clamp(G.vw - (G.wall - x), 0, G.vw); put(band, 'clipPath', q > 0 ? 'inset(0 ' + q.toFixed(1) + 'px 0 0)' : 'none'); put(band, 'visibility', q >= G.vw - 1 ? 'hidden' : 'visible');
     for (i = 0; i < AT.length && p >= AT[i]; i++); state(i);
@@ -178,15 +199,52 @@
   W.__intro = intro; W.__lenis = lenis;
 
   if (!calm) {
-    ScrollTrigger.create({ trigger: takeS, start: 'top top', end: 'bottom bottom', onUpdate: function (s) { SC.p = s.progress; paint(); }, onRefresh: function (s) { SC.p = s.progress; if (G) paint(true); } });
-    ScrollTrigger.create({ trigger: takeS, start: 'top bottom', end: 'bottom top', onToggle: function (s) { inView = s.isActive; } });
+    ScrollTrigger.create({ trigger: takeS, start: 'top top', end: 'bottom bottom', onUpdate: function (s) { SC.s = s.progress * LEN; paint(); filmState(); }, onRefresh: function (s) { SC.s = s.progress * LEN; if (G) paint(true); } });
+    ScrollTrigger.create({ trigger: takeS, start: 'top bottom', end: 'bottom top', onToggle: function (s) { inView = s.isActive; filmState(); } });
     if (fine) {
       W.addEventListener('pointermove', function (e) { M.tx = (e.clientX / root.clientWidth - .5) * -26; }, { passive: true });
       gsap.ticker.add(function () { if (!inView || SC.p > .13) return; var v = M.tx - M.x; if (Math.abs(v) > .05) { M.x += v * .06; if (!intro.isActive()) paint(); } });
     }
   } else {                                                                      // calm version: one still picture, its heading stands on its own
     var f = $('.feats .wrap'); f.insertBefore($('.set--wall .h2'), f.firstChild); $('.h2', f).style.marginBottom = '40px';
+    var cin = d.createElement('section'), cw = d.createElement('div'), ch = $('#film-h'); cin.className = 'sec cin'; cin.setAttribute('aria-labelledby', 'film-h'); cw.className = 'wrap'; ch.className = 'h2'; [ch, $('[data-bandc] .lede'), stage].forEach(function (e) { cw.appendChild(e); }); cin.appendChild(cw); takeS.parentNode.insertBefore(cin, takeS.nextSibling);
   }
+
+  /* ---------------------------------------------------------------- the film: a quiet loop while it is on screen; the round button starts it from the beginning with sound */
+  var live = false, host = calm ? $('.cin') : takeS, vui = $('[data-vui]'), seek = $('[data-vseek]'), clockT = $('[data-vtime]'), idle = 0, fetched = false;
+  function there(s) { var y = takeS.getBoundingClientRect().top + W.scrollY + s / LEN * (takeS.offsetHeight - VH); if (lenis) lenis.scrollTo(y, { duration: .9 }); else W.scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); }
+  function run() { var q = film.play(); if (q) q.catch(function () {}); }
+  function filmState() {
+    if (calm) return; var s = SC.s;
+    if (!fetched && ready && s > 5) { fetched = true; film.poster = film.getAttribute('data-poster'); film.preload = 'auto'; film.load(); }
+    if (live) { if (s < IN + .35 || s > OUT + .5 || !inView) leave(true); return; }
+    var on = inView && s > 7.4 && s < WALL - .04; if (on === !film.paused) return; if (on) { fetched = true; film.muted = true; run(); } else film.pause();
+  }
+  function ui() { vui.classList.toggle('is-off', film.paused); vui.classList.toggle('is-quiet', film.muted); $('[data-vtoggle]').setAttribute('aria-label', film.paused ? 'Play video' : 'Pause video'); $('[data-vsound]').setAttribute('aria-label', film.muted ? 'Turn sound on' : 'Turn sound off'); }
+  function wake() { host.classList.remove('is-idle'); clearTimeout(idle); idle = setTimeout(function () { if (live && !film.paused && !$(':focus-visible', vui)) host.classList.add('is-idle'); }, 2600); }
+  function tick() { if (!live) return; var t = film.currentTime, D = film.duration || 0, k = D ? t / D : 0; if (d.activeElement !== seek || !film.paused) seek.value = Math.round(k * 1000); seek.style.setProperty('--v', (k * 100).toFixed(2) + '%'); t = Math.floor(t); clockT.textContent = Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); requestAnimationFrame(tick); }
+  function enter() {
+    if (live) return; live = true; host.classList.add('is-film'); if (G && !G.ph) put(vid, 'transform', 'none');
+    if (!calm && Math.abs(SC.s - 9.5) > .3) there(9.5);
+    film.poster = film.getAttribute('data-poster'); film.loop = false; film.muted = false; try { film.currentTime = 0; } catch (e) {} run(); ui(); wake(); tick(); $('[data-vtoggle]').focus({ preventScroll: true });
+  }
+  function leave(away) {
+    if (!live) return; live = false; clearTimeout(idle); host.classList.remove('is-film', 'is-idle'); film.muted = true; film.loop = true; if (d.fullscreenElement === film) d.exitFullscreen(); if (vui.contains(d.activeElement)) { if (away === true) d.activeElement.blur(); else vplay.focus({ preventScroll: true }); }
+    if (calm) { film.pause(); film.load(); return; } if (G) put(vid, 'transform', G.film.rest); filmState();
+  }
+  function toggle() { if (film.paused) run(); else film.pause(); }
+  vplay.addEventListener('click', enter);
+  film.addEventListener('click', function () { if (!live) enter(); else if (!fine && host.classList.contains('is-idle')) wake(); else toggle(); });
+  ['play', 'pause', 'volumechange'].forEach(function (n) { film.addEventListener(n, function () { ui(); if (live) wake(); }); });
+  film.addEventListener('ended', function () { leave(); });
+  $('[data-vtoggle]').addEventListener('click', toggle); $('[data-vsound]').addEventListener('click', function () { film.muted = !film.muted; });
+  $('[data-vfull]').addEventListener('click', function () { if (film.requestFullscreen) film.requestFullscreen(); else if (film.webkitEnterFullscreen) film.webkitEnterFullscreen(); });
+  d.addEventListener('fullscreenchange', function () { film.controls = d.fullscreenElement === film; });
+  seek.addEventListener('input', function () { if (film.duration) film.currentTime = seek.value / 1000 * film.duration; wake(); });
+  ['pointermove', 'focusin', 'keydown'].forEach(function (n) { stage.addEventListener(n, function () { if (live) wake(); }); });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && live && !d.fullscreenElement) leave(); });
+  /* the camera goes to whatever the keyboard reaches */
+  if (!calm) world.addEventListener('focusin', function (e) { if (!e.target.matches(':focus-visible')) return; var k = e.target.closest('[data-set]').getAttribute('data-set'); if (k === 'film' && Math.abs(SC.s - 9.5) > .3) there(9.5); if (k === 'wall' && SC.s < WALL) there(LEN - .1); });
 
   /* ---------------------------------------------------------------- after the title lands the rider goes past the shops, again and again */
   if (!calm) (function () {
@@ -317,18 +375,36 @@
 
   /* ---------------------------------------------------------------- the street at night: write a name and the shop opens */
   scene(function () {
-    var sc = $('[data-scene=night]'), st = $('[data-nstreet]'), tt = $$('.tt', sc), box = $('[data-yours]'), nm = $('[data-yname]'), inp = $('#nm'), moon = $('[data-moon]'), gl = [], full = 0;
-    function lay() { moon.offsetHeightCache = moon.offsetHeight * .8; var t = tt.filter(function (x) { return getComputedStyle(x).display !== 'none'; })[0]; full = t.offsetHeight; gl = []; $$('.tl', t).forEach(function (r) { $$('i:not(.sp)', r).forEach(function (l) { gl.push({ el: l, y: full - r.offsetTop + 14 }); }); }); fit(); }
+    var sc = $('[data-scene=night]'), st = $('[data-nstreet]'), tt = $$('.tt', sc), box = $('[data-yours]'), nm = $('[data-yname]'), inp = $('#nm'), gl = [], full = 0, T = parseFloat(sc.style.getPropertyValue('--len')) - .15, drop = 0, night = null;
+    var orb = $('[data-orb]'), glow = $('[data-glow]'), dawn = $('[data-dawn]'), morn = $('[data-morn]'), stars = $('[data-stars]'), light = [$('[data-daystreet]')].concat($$('[data-mine] i + i'));
+    function lay() {
+      var t = tt.filter(function (x) { return getComputedStyle(x).display !== 'none'; })[0]; full = t.offsetHeight; gl = []; var box = t.getBoundingClientRect(), rows = $$('.tl', t);
+      rows.forEach(function (r, j) { $$('i:not(.sp)', r).forEach(function (l) { var b = l.getBoundingClientRect(); gl.push({ el: l, y: full - r.offsetTop + 14, t: (rows.length > 1 ? 1.257 - .035 * j : 1.283) - .065 * (b.left + b.width / 2 - box.left) / box.width }); }); }); fit();      // t = when the dawn reaches this letter: first the ones beside the sun
+      drop = $('[data-nset]').offsetTop + st.offsetTop + st.offsetHeight * .14 - orb.offsetTop + 12;                    // the way from behind the roofs to its place
+    }
     function fit() { nm.style.transform = 'none'; var w = nm.offsetWidth, m = box.clientWidth * .9; if (w > m) nm.style.transform = 'scale(' + (m / w).toFixed(3) + ')'; }
     function name() { var v = inp.value.trim(); nm.textContent = v || 'Name your store'; box.parentNode.parentNode.classList.toggle('is-lit', !!v); fit(); }
     function draw(p) {
-      tx(moon, 0, (1 - out(p)) * moon.offsetHeightCache); tx(st, (1 - ease(p / .8)) * root.clientWidth * .16); var n = gl.length, i;
-      for (i = 0; i < n; i++) { var u = out(clamp((p - .06 - i / n * .3) / .34, 0, 1)); put(gl[i].el, 'transform', u >= 1 ? 'none' : 'translate3d(0,' + ((1 - u) * gl[i].y).toFixed(1) + 'px,0)'); }
+      var s = p * T, n = gl.length, i, r = ease((s - 1.2) / 1.32), a = ease((s - 1) / .44), m = ease((s - 1.58) / .8), l = ease((s - 1.3) / 1).toFixed(3), dark = s < 1.23;
+      tx(st, (1 - ease(s / 1.5)) * root.clientWidth * .16);
+      for (i = 0; i < n; i++) { var u = out(clamp((s - .08 - i / n * .5) / .5, 0, 1)); put(gl[i].el, 'transform', u >= 1 ? 'none' : 'translate3d(0,' + ((1 - u) * gl[i].y).toFixed(1) + 'px,0)'); u = s < gl[i].t; if (u !== gl[i].n) { gl[i].n = u; gl[i].el.classList.toggle('nt', u); } }
+      put(stars, 'opacity', (1 - a).toFixed(3)); put(dawn, 'opacity', a.toFixed(3)); put(morn, 'opacity', m.toFixed(3)); light.forEach(function (e) { put(e, 'opacity', l); });
+      put(orb, 'transform', 'translate3d(0,' + ((1 - r) * drop).toFixed(1) + 'px,0) scale(' + mix(.8, 1, r).toFixed(3) + ')'); put(orb, 'visibility', r > 0 ? 'inherit' : 'hidden');
+      tx(glow, 0, (1 - r) * drop); put(glow, 'opacity', a.toFixed(3));
+      if (dark !== night) { night = dark; sc.classList.toggle('is-night', dark); }
     }
     inp.addEventListener('input', name); name(); lay();
-    if (calm) return;
+    if (calm) { draw(1); return; }
     ScrollTrigger.create({ trigger: sc, start: 'top 85%', end: 'bottom bottom', onRefresh: function (s) { lay(); draw(s.progress); }, onUpdate: function (s) { draw(s.progress); } });
-    var end = $('[data-endlogo]'); function up(s) { put(end, 'transform', 'translate3d(0,' + ((1 - s.progress) * 34).toFixed(2) + '%,0)'); } ScrollTrigger.create({ trigger: '[data-foot2]', start: 'bottom 160%', end: 'bottom bottom', onRefresh: up, onUpdate: up });
+  });
+
+  /* ---------------------------------------------------------------- the page lifts off the footer: it waits still underneath and is uncovered from the bottom up */
+  var foot = $('[data-foot2]'), page = $('main');
+  scene(function () {
+    if (calm) return;
+    function lay() { foot.style.bottom = Math.min(0, VH - bar.offsetHeight - foot.offsetHeight) + 'px'; }
+    function see(s) { foot.classList.toggle('is-on', s.progress > 0 || s.isActive); }
+    lay(); ScrollTrigger.create({ trigger: page, start: 'bottom 101%', end: 'max', onRefresh: function (s) { lay(); see(s); }, onUpdate: see, onToggle: see });
   });
 
   /* ---------------------------------------------------------------- headings rise line by line */
@@ -348,9 +424,9 @@
 
   /* ---------------------------------------------------------------- chapters far away are not drawn; each one is switched on a full screen before you reach it */
   var cull = calm || !CSS.supports('content-visibility', 'auto') ? null : (function () {
-    var z = $$('main > *').concat($$('.foot')).map(function (e) { return { el: e, a: 0, b: 0, far: null }; });
+    var z = $$('main > *').concat([foot]).map(function (e) { return { el: e, a: 0, b: 0, far: null }; }), end = z[z.length - 1];
     function all() { z.forEach(function (o) { if (o.far !== false) { o.far = false; o.el.style.contentVisibility = 'visible'; } }); }
-    function lay() { all(); var y = W.scrollY; z.forEach(function (o) { var r = o.el.getBoundingClientRect(), c = getComputedStyle(o.el); o.a = r.top + y; o.b = r.bottom + y; o.h = r.height - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); }); z.forEach(function (o) { o.el.style.containIntrinsicHeight = o.h.toFixed(2) + 'px'; }); run(y); }
+    function lay() { all(); var y = W.scrollY; z.forEach(function (o) { var r = o.el.getBoundingClientRect(), c = getComputedStyle(o.el); o.a = r.top + y; o.b = r.bottom + y; o.h = r.height - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); }); end.a = page.getBoundingClientRect().bottom + y; end.b = 1e9; z.forEach(function (o) { o.el.style.containIntrinsicHeight = o.h.toFixed(2) + 'px'; }); run(y); }
     function run(y) { z.forEach(function (o) { var far = o.a > y + VH * 2 || o.b < y - VH; if (far !== o.far) { o.far = far; o.el.style.contentVisibility = far ? 'auto' : 'visible'; } }); }
     return { all: all, lay: lay, run: run };
   })();
