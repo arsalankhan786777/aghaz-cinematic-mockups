@@ -377,7 +377,7 @@ void main(){
     requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); open(300); wake(); setTimeout(rest, 250); more(); }); });
   }
   /* the program is compiled in the background; the first photo and the letters come in meanwhile */
-  Promise.all(['680 40px Flex', '420 17px Flex'].map(function (f) { return Promise.resolve(d.fonts.load(f)).catch(function () {}); }).concat(ok ? [
+  Promise.all(['680 40px Flex', '420 17px Flex'].map(function (f) { return Promise.race([Promise.resolve(d.fonts.load(f)).catch(function () {}), new Promise(function (r) { setTimeout(r, 4500); })]); }).concat(ok ? [
     Promise.all(Object.keys(W.G5T).map(function (k) { var i = new Image(); i.src = W.G5T[k][0]; return i.decode().then(function () { load(k, i, 0, W.G5T[k][1]); }); })).then(function () { var c = d.createElement('canvas'); c.width = c.height = 1; load('none', c); return bitmap(W.G5H.bazaar); }).then(function (b) { load('bazaar', b, 0, W.G5T.bazaar[1]); }),
     new Promise(function (r) { (function look() { if (has('p')) { performance.mark('glass'); r(); } else setTimeout(look, 12); })(); })] : [])).then(begin); setTimeout(begin, 9000);
   ['wheel', 'touchmove', 'keydown'].forEach(function (n) { W.addEventListener(n, function () { if (intro.on) intro.fast(); }, { passive: true }); });

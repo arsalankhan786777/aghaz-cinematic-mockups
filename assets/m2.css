@@ -191,7 +191,7 @@ button{cursor:pointer}
 .js.is-in .veil,.is-in .cine{display:none}
 html:not(.js) .band__b{display:none}html:not(.js) .street:not(.street--n) .title{left:calc((100vw - var(--w))/2)}   /* if the script never comes */
 /* while the page loads: the dark, and a line of first light where the picture opens */
-html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first){display:none}
+html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first),.early [data-late]{display:none}
 .first{position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--ink)}.first.is-open{background:none;pointer-events:none}
 .first i{position:absolute;left:0;right:0;top:calc(50% - 1px);height:2px;background:#7f8fe0;box-shadow:0 0 22px 2px rgba(86,104,214,.55);animation:dawn 2.6s cubic-bezier(.2,.5,.2,1) both}
 @keyframes dawn{from{transform:scaleX(0);opacity:.2}30%{opacity:1}to{transform:scaleX(1);opacity:1}}

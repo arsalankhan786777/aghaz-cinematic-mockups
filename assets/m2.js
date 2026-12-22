@@ -24,7 +24,7 @@
     };
   }
   performance.mark('js'); W.__on = true; root.classList.remove('wait'); root.classList.add('js', 'on');
-  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
+  var lead = $('[data-first]'); function drop() { root.classList.remove('early'); if (lead) { lead.remove(); lead = null; } }
   var VH = W.innerHeight; W.addEventListener('resize', function () { VH = W.innerHeight; });
   /* the later chapters are prepared after the opening, or at the first touch of the page */
   var later = [], ready = false;

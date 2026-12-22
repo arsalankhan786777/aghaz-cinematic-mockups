@@ -408,7 +408,7 @@ void main(){
     requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); open(300); wake(); setTimeout(rest, 250); more(); }); });
   }
   /* the programs are compiled in the background; the first two goods and the letters come in meanwhile */
-  Promise.all(['800 40px Brico', '430 17px Fig'].map(function (f) { return Promise.resolve(d.fonts.load(f)).catch(function () {}); }).concat(ok ? [
+  Promise.all(['800 40px Brico', '430 17px Fig'].map(function (f) { return Promise.race([Promise.resolve(d.fonts.load(f)).catch(function () {}), new Promise(function (r) { setTimeout(r, 4500); })]); }).concat(ok ? [
     (function () { var c = d.createElement('canvas'); c.width = c.height = 1; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1); load('none', c); return Promise.all(['pottery', 'silk'].map(function (k) { return bitmap(W.K6H[k]).then(function (b) { load(k, b); }); })); })(),
     new Promise(function (r) { (function look() { if (has('w')) { performance.mark('tiles'); r(); } else setTimeout(look, 12); })(); })] : [])).then(begin); setTimeout(begin, 9000);
   ['wheel', 'touchmove', 'keydown'].forEach(function (n) { W.addEventListener(n, function () { if (intro.on) intro.fast(); }, { passive: true }); });

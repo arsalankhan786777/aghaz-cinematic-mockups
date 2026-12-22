@@ -18,7 +18,7 @@
   function steps(h, n, w) { var u = clamp(h, 0, 1) * n, i = Math.min(n - 1, Math.floor(u)); return i < n - 1 ? i + ease((u - i - 1 + w) / w) : n - 1; }
 
   W.__on = true; root.classList.remove('wait');
-  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
+  var lead = $('[data-first]'); function drop() { root.classList.remove('early'); if (lead) { lead.remove(); lead = null; } }
   var calm = !root.classList.contains('live'), still = /[?&]still\b/.test(location.search);
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches, upright = W.matchMedia('(max-aspect-ratio: 1/1)');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -358,7 +358,7 @@
     (function next() {
       var k = q.shift(), n, e, t = live || calm ? 16 : 50;
       if (!k && art.length) { face(art.shift()); setTimeout(next, 12); return; }
-      if (!k && big.length) { n = big.shift(); e = BIG[n].el; if (e.complete) solid(n); else e.addEventListener('load', function () { solid(n); if (live) render(S); }); setTimeout(next, t); return; }
+      if (!k && big.length) { n = big.shift(); e = BIG[n].el; if (e.complete && e.naturalWidth) solid(n); else e.addEventListener('load', function () { solid(n); if (live) render(S); }); setTimeout(next, t); return; }
       if (!k) { W.__ready = load.done = true; if (live || calm) warm(); return; }
       var i = new Image(); i.onload = function () { pics[k] = i; delete faces[k]; face(k); last = ''; if (live) render(S); stills(k); setTimeout(next, t); }; i.onerror = next; i.src = 'assets/img/m3-' + k + '-' + (N > 600 ? (k === 'thread' || k === 'pottery' ? 1144 : 900) : 520) + '.webp';
     })();

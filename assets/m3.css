@@ -412,7 +412,7 @@ button{cursor:pointer}
 
 /* ---------------------------------------------------------------- before the opening starts */
 /* while the page loads: a thread is laid across the first world; the spool rolls in and winds it up */
-html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first){display:none}
+html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first),.early [data-late]{display:none}
 .first{position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--brick)}.first.is-open{background:none;pointer-events:none}
 .first i{position:absolute;left:0;width:100%;top:50%;height:2px;background:#e9cdb4;transform-origin:0 50%;animation:lay 1.9s cubic-bezier(.3,.3,.2,1) both}
 @keyframes lay{from{scale:0 1}to{scale:1 1}}

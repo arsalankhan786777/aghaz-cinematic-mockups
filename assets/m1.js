@@ -10,7 +10,7 @@
   /* write a style only when it really changes */
   function put(el, k, v) { var c = el.__s || (el.__s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
   performance.mark('js'); W.__on = true; root.classList.remove('wait'); root.classList.add('js', 'on');
-  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
+  var lead = $('[data-first]'); function drop() { root.classList.remove('early'); if (film && !film.poster) film.poster = film.getAttribute('data-poster'); if (lead) { lead.remove(); lead = null; } }
   var calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('calm');
   var phone = W.matchMedia('(max-width: 699.98px)');
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches;
