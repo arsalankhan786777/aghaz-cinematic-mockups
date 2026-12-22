@@ -419,7 +419,8 @@
   var moved = 0; W.addEventListener('scroll', function () { moved = performance.now(); }, { passive: true });
   function warm() {
     W.__posters = ['cod', 'keep', 'couriers', 'whatsapp'].map(function (n) { var i = new Image(); i.src = 'assets/img/m2-b-' + n + '-' + (upright.matches ? 'p' : 'd') + '.webp'; if (i.decode) i.decode().catch(function () {}); return i; });
-    var q = $$('img[loading=lazy]'); (function next() { if (performance.now() - moved < 220) { setTimeout(next, 240); return; } var i = q.shift(); if (!i) return; i.loading = 'eager'; (i.decode ? i.decode().catch(function () {}) : Promise.resolve()).then(function () { (W.requestIdleCallback || setTimeout)(next, { timeout: 200 }); }); })();
+    var q = $$('img[loading=lazy]'), n = q.indexOf($('.street--n .street__ph')), r = q.indexOf($('.set--night img')); if (r > -1 && n > r) q.splice(r + 1, 0, q.splice(n, 1)[0]);      // the last scene right after the rooms: a quick hand is there in seconds
+    (function next() { if (performance.now() - moved < 220) { setTimeout(next, 240); return; } var i = q.shift(); if (!i) return; i.loading = 'eager'; (i.decode ? i.decode().catch(function () {}) : Promise.resolve()).then(function () { (W.requestIdleCallback || setTimeout)(next, { timeout: 200 }); }); })();
   }
   W.addEventListener('load', function () { setTimeout(warm, still || calm || jump ? 0 : 2600); });
 
