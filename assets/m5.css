@@ -35,7 +35,12 @@ button{cursor:pointer}
 /* ---------------------------------------------------------------- the glass */
 .glass{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:2;pointer-events:none;visibility:hidden}
 .glass.on{visibility:visible}
-.live:not(.is-lit)::before{content:"";position:fixed;inset:0;z-index:6;background-size:auto,cover;background-position:0 0,50% 60%}
+/* while the page loads: the photo moves slowly behind the ribs */
+html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first){display:none}
+.first{position:fixed;inset:0;z-index:999;overflow:hidden;background:#b9b1a8}
+.first i{position:absolute;inset:-6%;background-size:cover;background-position:50% 60%;animation:pass 3.6s ease-in-out infinite alternate}
+.first::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.34) 0 8px,rgba(255,255,255,0) 15px,rgba(10,20,40,.12) 28px 29px)}
+@keyframes pass{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
 
 /* ---------------------------------------------------------------- type */
 .h2{font-size:var(--h2);line-height:1.02;font-weight:660;letter-spacing:-.042em;text-wrap:balance}
@@ -151,6 +156,9 @@ button{cursor:pointer}
 .cards>li{position:absolute;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);opacity:0;visibility:hidden;transform:translate3d(0,16px,0);transition:opacity .2s,transform .5s var(--out),visibility 0s .2s}
 .cards>li.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s .08s,transform .6s .08s var(--out)}
 .card__t{font-size:clamp(26px,2.15vw,38px);line-height:1.08;font-weight:660;letter-spacing:-.04em}
+.card__t a{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}   /* the whole card opens the feature */
+.card__t a::after{content:"";position:absolute;inset:-22px -20px}
+.card__t .ico{display:none}
 .card__p{font-size:var(--lede);line-height:1.42;color:#2b3a5c;margin:9px 0 20px;max-width:32em;text-wrap:pretty}
 
 .live:not(.has-x) .slab,.live:not(.has-x) .pk.is-on{border-radius:36px;background:rgba(250,253,255,.95);box-shadow:var(--rim),0 24px 50px -26px rgba(11,27,59,.6)}
@@ -393,6 +401,7 @@ button{cursor:pointer}
   .slab{left:var(--gut);right:var(--gut);width:auto;top:calc(var(--ph) + 2.6svh);height:min(100svh - var(--ph) - 5.2svh,620px)}
   .cards{inset:22px 20px}
   .card__t{font-size:clamp(23px,6.4vw,34px)}
+  .card__t .ico{display:block;flex:none;width:.86em;height:.86em;margin-top:.13em;color:#1b3b80}
   .card__p{font-size:16.5px;margin:7px 0 15px}
   .d{font-size:16px}
   .d-store li{padding:0 12px;font-size:15px}
@@ -486,7 +495,7 @@ button{cursor:pointer}
 .calm .feats__g>.more{position:static;width:auto;height:auto;clip-path:none}
 .calm .slab{position:static;width:var(--cw);margin:34px auto 0;height:auto;padding-bottom:var(--sec)}
 .calm .cards{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.calm .cards>li{position:static;opacity:1;visibility:visible;transform:none;height:460px;padding:26px 24px;border-radius:30px;background:var(--glass);box-shadow:var(--rim),0 30px 50px -36px rgba(11,27,59,.5)}
+.calm .cards>li{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;height:460px;padding:26px 24px;border-radius:30px;background:var(--glass);box-shadow:var(--rim),0 30px 50px -36px rgba(11,27,59,.5)}
 .calm .card__t{font-size:25px}
 .calm .d-store li{padding:0 10px;font-size:14.5px}
 .calm .d-pr ul{grid-template-columns:1fr 1fr}

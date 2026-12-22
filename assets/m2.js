@@ -23,12 +23,13 @@
       return (2 * t3 - 3 * t2 + 1) * X[k] + (t3 - 2 * t2 + t) * h * m[k] + (-2 * t3 + 3 * t2) * X[k + 1] + (t3 - t2) * h * m[k + 1];
     };
   }
-  performance.mark('js'); root.classList.add('on');
+  performance.mark('js'); W.__on = true; root.classList.remove('wait'); root.classList.add('js', 'on');
+  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
   var VH = W.innerHeight; W.addEventListener('resize', function () { VH = W.innerHeight; });
   /* the later chapters are prepared after the opening, or at the first touch of the page */
   var later = [], ready = false;
   function scene(f) { if (ready) f(); else later.push(f); }
-  var calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('calm');
   var phone = W.matchMedia('(max-width: 699.98px)'), upright = W.matchMedia('(max-aspect-ratio: 1/1)');
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var still = /[?&]still\b/.test(location.search);           // checks: skip the opening
@@ -142,7 +143,12 @@
   function mv(x, y) { return { transform: 'translate3d(' + x + ',' + y + ',0)' }; }
   function an(el, from, to, at, dur, e) { var a = el.animate([from, to], { delay: at * 1000, duration: dur * 1000, easing: e || 'linear', fill: 'both' }); a.pause(); A.push(a); }
   function beat(t, f) { var a = new Animation(new KeyframeEffect(null, null, { duration: t * 1000 }), d.timeline); a.onfinish = f; A.push(a); return a; }
-  function settle() { root.classList.add('is-in'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); gsap.ticker.lagSmoothing(0); paint(true); if (!still && !calm && !jump) prepare(); }
+  /* the bars open from the line the page waited behind */
+  function open() {
+    if (!lead) return; lead.classList.add('is-open');
+    try { lead.firstElementChild.animate([{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: 520, fill: 'forwards' }).onfinish = drop; } catch (e) { drop(); }
+  }
+  function settle() { drop(); root.classList.add('is-in'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); gsap.ticker.lagSmoothing(0); paint(true); if (!still && !calm && !jump) prepare(); }
   function build() {
     measure();
     var tt = $$('.tt', title).filter(function (t) { return getComputedStyle(t).display !== 'none'; })[0], rows = $$('.tl', tt), full = tt.offsetHeight, z = mv(0, 0), veil = $$('[data-veil] b'), dx = G.vw * (upright.matches ? .5 : .09);
@@ -165,7 +171,7 @@
   else (function () {
     if (lenis) lenis.stop();
     var ph0 = $('.street__ph');
-    function start() { if (started) return; started = true; build(); requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); intro.play(); setTimeout(prepare, 300); }); }); }
+    function start() { if (started) return; started = true; build(); requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); intro.play(); open(); setTimeout(prepare, 300); }); }); }
     Promise.all([ph0.decode ? ph0.decode() : 0].concat(d.fonts ? ['850 40px XC', '420 18px Sofia'].map(function (f) { return d.fonts.load(f); }) : []).map(function (p) { return Promise.resolve(p).catch(function () {}); })).then(start); setTimeout(start, 1600);
     ['wheel', 'touchmove', 'keydown'].forEach(function (n) { W.addEventListener(n, function () { if (intro.isActive() && intro.time() < 2.5) intro.fast(); }, { passive: true }); });
   })();
@@ -365,5 +371,5 @@
   var lw = root.clientWidth, lh = W.innerHeight;
   W.addEventListener('resize', function () { var nw = root.clientWidth, nh = W.innerHeight; if (nw === lw && (Math.abs(nh - lh) < 140 && !fine)) return; lw = nw; lh = nh; measure(); });
   if (d.fonts) d.fonts.ready.then(function () { if (started || ready) measure(); if (ready) ScrollTrigger.refresh(); });
-  W.addEventListener('load', function () { if (ready) ScrollTrigger.refresh(); if (jump) { if (lenis) lenis.scrollTo(jump, { immediate: true }); else jump.scrollIntoView(); } });
+  W.addEventListener('load', function () { if (ready) ScrollTrigger.refresh(); if (jump) { var y = jump.getBoundingClientRect().top + W.scrollY; if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else W.scrollTo(0, y); } });
 })();

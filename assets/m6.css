@@ -38,6 +38,11 @@ button{cursor:pointer}
 /* ---------------------------------------------------------------- the stage: the live picture stays while the scenes change */
 .stage{position:relative;isolation:isolate}
 .film{position:absolute;inset:0;z-index:2;pointer-events:none}
+/* while the page loads: the first flower, out of focus */
+html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first){display:none}
+.first{position:fixed;inset:0;z-index:999;overflow:hidden;background:#e9edf4}
+.first i{position:absolute;inset:-8%;background-size:86.2% 86.2%;background-position:50% 50%;filter:blur(1.1vmax);animation:come 3s cubic-bezier(.3,.2,.3,1) both}
+@keyframes come{from{transform:scale(1.1)}to{transform:scale(1)}}
 .tiles{position:sticky;top:0;width:100%;height:100vh;height:100lvh}
 .scene{position:relative;height:calc(var(--len)*100vh);height:calc(var(--len)*100svh)}
 .pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip}

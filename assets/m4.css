@@ -34,7 +34,11 @@ button{cursor:pointer}
 /* ---------------------------------------------------------------- the silk */
 .silk{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:2;pointer-events:none;visibility:hidden}
 .silk.on{visibility:visible}
-.live:not(.is-lit)::before{content:"";position:fixed;inset:0;z-index:6;background:linear-gradient(118deg,#0a4436,#0f6350 46%,#083a2e)}
+/* while the page loads: the cloth out of focus, a sheen runs slowly over it */
+html:not(.js) .first,.calm .first{display:none}.wait body>:not(.first){display:none}
+.first{position:fixed;inset:0;z-index:999;overflow:hidden;background:linear-gradient(118deg,#0a4436,#0f6350 46%,#083a2e)}
+.first i{position:absolute;top:-110%;bottom:-110%;left:-30%;width:90%;background:linear-gradient(90deg,rgba(126,205,172,0),rgba(126,205,172,.34) 38%,rgba(214,246,230,.5) 50%,rgba(126,205,172,.3) 60%,rgba(126,205,172,0));transform:translateX(-90%) rotate(24deg);animation:sheen 2.8s cubic-bezier(.45,.05,.4,1) infinite alternate}
+@keyframes sheen{to{transform:translateX(120%) rotate(24deg)}}
 
 /* ---------------------------------------------------------------- type */
 .h2{font:560 var(--h2)/.99 var(--b);letter-spacing:-.028em;text-wrap:balance}

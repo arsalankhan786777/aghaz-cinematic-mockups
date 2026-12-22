@@ -17,6 +17,8 @@
   /* n stops with a rest on each one and a soft move between them */
   function steps(h, n, w) { var u = clamp(h, 0, 1) * n, i = Math.min(n - 1, Math.floor(u)); return i < n - 1 ? i + ease((u - i - 1 + w) / w) : n - 1; }
 
+  W.__on = true; root.classList.remove('wait');
+  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
   var calm = !root.classList.contains('live'), still = /[?&]still\b/.test(location.search);
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches, upright = W.matchMedia('(max-aspect-ratio: 1/1)');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -331,6 +333,7 @@
       t = i / n * T2; if (t <= T1) { x = mix(x0, x1, 1 - Math.pow(1 - t / T1, 1.75)); r = rb; } else { u = (t - T1) / (T2 - T1); x = mix(x1, D0.x, io(u)); r = mix(rb, D0.r, ease(u)); }
       a += (x - px) / r; px = x; K[0].push({ transform: T3(x, D0.y) }); K[1].push({ transform: 'rotate(' + a.toFixed(4) + 'rad) scale(' + (r / rb).toFixed(4) + ')' }); K[2].push({ transform: 'scale(' + (r / R).toFixed(3) + ')' }); K[3].push({ transform: T3(t < T1 ? clamp(x + (vw + 6 - x1) * ease((t - T1 * .6) / (T1 * .4)), 0, vw + 6) : vw + 6) });
     }
+    TH = K[3].map(function (k, j) { var q = j / n * T2; return { translate: (q <= T1 ? mix(x0, x1, 1 - Math.pow(1 - q / T1, 1.75)) + rb * .97 : vw + 8) + 'px 0' }; });
     spin = a % (2 * PI); put(orb, 'visibility', 'visible'); put(cv, 'visibility', 'hidden'); put(BIG.thread.el, 'visibility', 'inherit'); put(shade, 'opacity', '.55');
     an(orb, K[0], .05, T2); an(BIG.thread.el, K[1], .05, T2); an(shade, K[2], .05, T2); an($('[data-veil]'), K[3], .05, T2);
     var l = $('[data-hl]>div'), rr = $('[data-hr]>div'), up = upright.matches, w = l.parentNode.offsetWidth;
@@ -338,7 +341,13 @@
     an(hd, [{ opacity: 0, transform: T3(0, -14) }, { opacity: 1, transform: T3(0) }], 2.35, .6, OUT3);
     beat(2.35, function () { if (lenis) lenis.start(); }); clock = beat(3, settle); root.classList.add('is-in');
   }
-  function settle() { root.classList.add('is-in', 'is-done'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); live = true; gsap.ticker.lagSmoothing(0); render(W.scrollY, !fresh); load(); if (load.done) warm(); }
+  /* the thread the page waited with: its end stays at the edge of the spool */
+  var TH = null;
+  function wind() {
+    if (!lead) return; lead.classList.add('is-open');
+    try { lead.firstElementChild.animate(TH, { delay: 50, duration: 2200, fill: 'both' }).onfinish = drop; } catch (e) { drop(); }
+  }
+  function settle() { drop(); root.classList.add('is-in', 'is-done'); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); if (lenis) lenis.start(); live = true; gsap.ticker.lagSmoothing(0); render(W.scrollY, !fresh); load(); if (load.done) warm(); }
   /* the finished first screen is laid out once before the opening starts, so nothing is left to do at the landing */
   var fresh = false;
   function rehearse() { turning = -1; live = true; render(W.scrollY, true); live = false; turning = 0; fresh = true; }
@@ -373,14 +382,14 @@
     if (still || jump) settle();
     else {
       if (lenis) lenis.stop();
-      var start = function () { if (started) return; started = true; solid('thread'); measure(); rehearse(); build(); requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); intro.play(); setTimeout(load, 250); }); }); };
+      var start = function () { if (started) return; started = true; solid('thread'); measure(); rehearse(); build(); requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); intro.play(); wind(); setTimeout(load, 250); }); }); };
       Promise.all([BIG.thread.el.decode ? BIG.thread.el.decode() : 0].concat(['580 40px Fraunces', '560 20px Fraunces', '420 18px Inter'].map(function (f) { return d.fonts.load(f); })).map(function (p) { return Promise.resolve(p).catch(function () {}); })).then(start); setTimeout(start, 1700);
       ['wheel', 'touchmove', 'keydown'].forEach(function (n) { W.addEventListener(n, function () { if (intro.isActive() && intro.time() < 2.4) intro.fast(); }, { passive: true }); });
     }
     pin.addEventListener('focusin', function (e) { var c = e.target.closest('[data-sc]'), s = c && by[c.getAttribute('data-sc')]; if (live && s && (S < s.b - 2 || S > s.c + 2)) goTo(s.b + 2); });
     var lw = root.clientWidth, lh = W.innerHeight, tm = 0, again = function () { measure(); if (live) render(W.scrollY, true); };
     W.addEventListener('resize', function () { var w = root.clientWidth, h = W.innerHeight; if (w === lw && !fine && Math.abs(h - lh) < 160) return; lw = w; lh = h; clearTimeout(tm); tm = setTimeout(again, 60); });
-    W.addEventListener('load', function () { if (live) again(); if (jump) { var a = jump.classList.contains('an') ? parseFloat(jump.style.top) : rect(jump, W.scrollY).t; if (lenis) lenis.scrollTo(a, { immediate: true, force: true }); else W.scrollTo(0, a); } });
+    W.addEventListener('load', function () { if (live) again(); if (jump) { var a = jump.classList.contains('an') ? parseFloat(jump.style.top) : rect(jump, W.scrollY).t; if (lenis) { lenis.resize(); lenis.scrollTo(a, { immediate: true, force: true }); } else W.scrollTo(0, a); } });
     d.fonts.ready.then(function () { if (live) again(); });
     if (W.ResizeObserver) { var first = true; new ResizeObserver(function () { if (first) { first = false; return; } if (live) { clearTimeout(tm); tm = setTimeout(again, 30); } }).observe(asks); }
   }

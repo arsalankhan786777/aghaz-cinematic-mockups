@@ -1,7 +1,9 @@
 /* Mockup 5 - Glass: panes, ribs, one thick plate and one round lens, drawn live (WebGL2). Where they stand and what shape they have follows the scroll. */
-(function go() {
+(function go(x) {
   'use strict';
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', go); return; }
+  /* the first picture is on the screen before anything heavy starts */
+  if (x !== 1 && document.documentElement.classList.contains('wait')) { var up = false, start = function () { if (!up) { up = true; go(1); } }; requestAnimationFrame(function () { setTimeout(start, 0); }); setTimeout(start, 250); return; }
   var d = document, root = d.documentElement, W = window, PI = Math.PI;
   function $(s, c) { return (c || d).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
@@ -19,6 +21,8 @@
   /* n stops with a rest on each one and a soft move between them */
   function steps(h, n, w) { var u = clamp(h, 0, 1) * n, i = Math.min(n - 1, Math.floor(u)); return i < n - 1 ? i + ease((u - i - 1 + w) / w) : n - 1; }
 
+  W.__on = true; root.classList.remove('wait');
+  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
   var calm = !root.classList.contains('live'), still = /[?&]still\b/.test(location.search);
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches, tall = W.matchMedia('(max-width: 899px)');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -292,7 +296,7 @@ void main(){
     isActive: function () { return intro.on; }, time: function (t) { if (t === undefined || !G.hero) return intro.t; intro.t = t; clock = 2 + t; J.on = false; root.classList.toggle('is-in', t > 2.1); frame(true); }, play: function () { intro.run = true; }, pause: function () { intro.run = false; }, fast: function () { intro.rate = 2.6; },
     step: function (dt) { intro.t += dt * intro.rate; if (intro.t > 2.1) root.classList.add('is-in'); if (intro.t > intro.end) settle(); }
   };
-  function settle() { intro.on = intro.run = false; root.classList.add('is-in', 'is-lit', 'is-done'); if (lenis) lenis.start(); live = true; seen = -1; rest(); warm(); wake(); W.__ready = true; }
+  function settle() { drop(); intro.on = intro.run = false; root.classList.add('is-in', 'is-lit', 'is-done'); if (lenis) lenis.start(); live = true; seen = -1; rest(); warm(); wake(); W.__ready = true; }
   var moved = 0;
   function warm() { var q = $$('img[loading=lazy]'); (function next() { if (performance.now() - moved < 220) { setTimeout(next, 240); return; } var i = q.shift(); if (!i) return; i.loading = 'eager'; (i.decode ? i.decode().catch(function () {}) : Promise.resolve()).then(function () { setTimeout(next, 16); }); })(); }
   /* the other photos come in while the opening plays; until then their tiny soft copies stand behind the ribs */
@@ -356,16 +360,21 @@ void main(){
   W.__intro = intro; W.__lenis = lenis;
   W.__go = function (id, f) { var p = G[id], y = p.b > p.a ? mix(p.a, p.b, f) : p.y * CH - G.H + f * (p.h * CH + G.H); y = clamp(y, 0, G.max); if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else W.scrollTo(0, y); };
   function again() { measure(); layOn(now, true); if (G.t && !again.r) { again.r = true; rail.scrollLeft = G.pk[2].ox + G.pk[2].ow / 2 - G.vw / 2; } seen = -1; if (live || calm) { S = lenis ? lenis.scroll : W.scrollY; J.on = false; frame(true); if (later.length) rest(); } }
-  function nogl() { root.classList.add('nogl', 'calm'); root.classList.remove('live'); calm = true; }
+  /* the picture the page waited behind gives way to the live one */
+  function open(ms) {
+    if (!lead) return; lead.style.pointerEvents = 'none';
+    try { lead.animate([{ opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).onfinish = drop; } catch (e) { drop(); }
+  }
+  function nogl() { root.classList.add('nogl', 'calm'); root.classList.remove('live'); drop(); calm = true; }
   var ok = !calm && boot(); if (!ok) nogl();
   function begin() {
     if (begin.on) return; begin.on = true;
     if (ok && !gl.getProgramParameter(PR.p.p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(PR.p.p)); gl = null; ok = false; nogl(); }
     again();
     if (calm) { root.classList.add('is-in', 'is-lit', 'is-done'); stops.concat(whys, rows, cards).forEach(function (e) { e.classList.add('on'); }); if (!G.t) { var x = G.hw; [0, 1, 0, 0].forEach(function (a, i) { whys[i].style.transform = T3(x * CH, 0); cls(whys[i], 'on', !!a); whys[i].classList.toggle('on', !!a); x += a ? G.ww : G.nw; }); } fill.style.transform = 'none'; frame(true); W.__ready = true; W.addEventListener('scroll', function () { S = W.scrollY; frame(true); }, { passive: true }); if (jump) jump.scrollIntoView(); return; }
-    if (still || jump) { more(); settle(); if (jump) goTo(jump.getBoundingClientRect().top + W.scrollY); return; }
+    if (still || jump) { more(); settle(); if (jump) { if (lenis) lenis.resize(); goTo(jump.getBoundingClientRect().top + W.scrollY); } return; }
     if (lenis) lenis.stop(); intro.on = true; live = true; intro.time(0); root.classList.add('is-lit');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); wake(); setTimeout(rest, 250); more(); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); open(300); wake(); setTimeout(rest, 250); more(); }); });
   }
   /* the program is compiled in the background; the first photo and the letters come in meanwhile */
   Promise.all(['680 40px Flex', '420 17px Flex'].map(function (f) { return Promise.resolve(d.fonts.load(f)).catch(function () {}); }).concat(ok ? [

@@ -9,8 +9,9 @@
   function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   /* write a style only when it really changes */
   function put(el, k, v) { var c = el.__s || (el.__s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
-  performance.mark('js'); root.classList.add('on');
-  var calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  performance.mark('js'); W.__on = true; root.classList.remove('wait'); root.classList.add('js', 'on');
+  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
+  var calm = W.matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('calm');
   var phone = W.matchMedia('(max-width: 699.98px)');
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var still = /[?&]still\b/.test(location.search);           // checks: skip the opening
@@ -226,8 +227,14 @@
   var landed = { cam: 1, heat: .34, rev: 1, streak: 0, embers: .5, burst: 0 };
   var heroIn = [$('.hero__lede'), $('.hero__act')];
   function idle(f) { if (W.requestIdleCallback) W.requestIdleCallback(f, { timeout: 400 }); else setTimeout(f, 60); }
+  /* the light the page waited behind comes all the way, then the opening takes over */
+  function burst(f) {
+    var done = false; function end() { if (done) return; done = true; f(); drop(); }
+    if (!lead) { end(); return; }
+    try { lead.firstElementChild.animate([{ transform: 'scale(9)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.55,0,.9,.6)', fill: 'forwards' }).onfinish = end; setTimeout(end, 480); } catch (e) { end(); }
+  }
   function settle() {
-    landing = false; Object.assign(IN, landed); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); all.style.display = 'none'; cut.classList.remove('hold');
+    drop(); landing = false; Object.assign(IN, landed); A.splice(0).forEach(function (a) { a.onfinish = null; a.cancel(); }); all.style.display = 'none'; cut.classList.remove('hold');
     if (lenis) lenis.start(); gsap.ticker.lagSmoothing(0); root.classList.add('is-in'); paint();
     idle(function () { all.textContent = ''; cut.style.willChange = 'auto'; requestAnimationFrame(function () { cut.style.willChange = ''; }); if (stale) { stale = false; ScrollTrigger.refresh(); } });
   }
@@ -264,7 +271,7 @@
     paint(); performance.mark('waiting');
     /* start when the first frame can really be drawn */
     var wait = $$('.tt--cut img').slice(0, 30).map(function (i) { return i.decode ? i.decode().catch(function () {}) : 0; });
-    var started = false, start = function () { if (started) return; started = true; requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); intro.play(); }); }); };
+    var started = false, start = function () { if (started) return; started = true; requestAnimationFrame(function () { requestAnimationFrame(function () { burst(function () { performance.mark('go'); intro.play(); }); }); }); };
     if (d.readyState !== 'complete') wait.push(new Promise(function (r) { W.addEventListener('load', function () { setTimeout(r, 0); }); }));
     Promise.all(wait.concat(d.fonts ? d.fonts.ready : 0)).then(start); setTimeout(start, 1500);
     ['wheel', 'touchmove', 'keydown'].forEach(function (n) { W.addEventListener(n, function () { if (intro.isActive() && intro.time() < 2.6) intro.fast(); }, { passive: true }); });
@@ -416,5 +423,5 @@
   var lw = root.clientWidth, lh = W.innerHeight;
   W.addEventListener('resize', function () { var nw = root.clientWidth, nh = W.innerHeight; if (nw === lw && (Math.abs(nh - lh) < 140 && !fine)) return; lw = nw; lh = nh; measure(); });
   if (d.fonts) d.fonts.ready.then(function () { measure(); ScrollTrigger.refresh(); });
-  W.addEventListener('load', function () { if (landing) stale = true; else ScrollTrigger.refresh(); if (jump) { if (lenis) lenis.scrollTo(jump, { immediate: true }); else jump.scrollIntoView(); } });
+  W.addEventListener('load', function () { if (landing) stale = true; else ScrollTrigger.refresh(); if (jump) { var y = jump.getBoundingClientRect().top + W.scrollY; if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: true, force: true }); } else W.scrollTo(0, y); } });
 })();

@@ -1,6 +1,8 @@
 /* Mockup 4 - Silk: the cloth is drawn live (WebGL2). Where it lies, how it is pulled and what presses through it all follow the scroll. */
-(function () {
+(function go(x) {
   'use strict';
+  /* the first picture is on the screen before anything heavy starts */
+  if (x !== 1 && document.documentElement.classList.contains('wait')) { var up = false, start = function () { if (!up) { up = true; go(1); } }; requestAnimationFrame(function () { setTimeout(start, 0); }); setTimeout(start, 250); return; }
   var d = document, root = d.documentElement, W = window, PI = Math.PI;
   function $(s, c) { return (c || d).querySelector(s); }
   function $$(s, c) { return Array.prototype.slice.call((c || d).querySelectorAll(s)); }
@@ -16,6 +18,8 @@
   /* n stops with a rest on each one and a soft move between them */
   function steps(h, n, w) { var u = clamp(h, 0, 1) * n, i = Math.min(n - 1, Math.floor(u)); return i < n - 1 ? i + ease((u - i - 1 + w) / w) : n - 1; }
 
+  W.__on = true; root.classList.remove('wait');
+  var lead = $('[data-first]'); function drop() { if (lead) { lead.remove(); lead = null; } }
   var calm = !root.classList.contains('live'), still = /[?&]still\b/.test(location.search);
   var fine = W.matchMedia('(hover: hover) and (pointer: fine)').matches, tall = W.matchMedia('(max-width: 899px)');
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -285,7 +289,7 @@ void main(){
     light: function () { X.s[0] = mix(-.55, AS + 1, Math.pow(seg(intro.t, 0, 1.75), .85)); X.s[1] = .58; X.b[0] *= mix(.7, 1, out(intro.t / 1.1)); },
     step: function (dt) { intro.t += dt * intro.rate; if (intro.t > 1.75) root.classList.add('is-in'); if (intro.t > intro.end) settle(); }
   };
-  function settle() { intro.on = intro.run = false; root.classList.add('is-in', 'is-lit', 'is-done'); if (lenis) lenis.start(); live = true; seen = -1; rest(); warm(); wake(); W.__ready = true; }
+  function settle() { drop(); intro.on = intro.run = false; root.classList.add('is-in', 'is-lit', 'is-done'); if (lenis) lenis.start(); live = true; seen = -1; rest(); warm(); wake(); W.__ready = true; }
   var moved = 0;
   function warm() { var q = $$('img[loading=lazy]'); (function next() { if (performance.now() - moved < 220) { setTimeout(next, 240); return; } var i = q.shift(); if (!i) return; i.loading = 'eager'; (i.decode ? i.decode().catch(function () {}) : Promise.resolve()).then(function () { setTimeout(next, 16); }); })(); }
 
@@ -340,16 +344,21 @@ void main(){
   W.__intro = intro; W.__lenis = lenis;
   W.__go = function (id, f) { var p = G[id], y = p.b > p.a ? mix(p.a, p.b, f) : p.y + (f - .5) * G.H; if (!p.a && p.a !== 0) y = p.y - G.H + f * (p.h + G.H); if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else W.scrollTo(0, y); };
   function again() { measure(); G.lh = $('.thread').clientHeight; hangTo(now, true); if (G.t && !again.r) { again.r = true; rail.scrollLeft = G.pk[2].ox + G.pk[2].w / 2 - G.vw / 2; } seen = -1; if (live || calm) { S = lenis ? lenis.scroll : W.scrollY; frame(true); if (later.length) rest(); } }
-  function nogl() { root.classList.add('nogl', 'calm'); root.classList.remove('live'); calm = true; }
+  /* the picture the page waited behind gives way to the live one */
+  function open(ms) {
+    if (!lead) return; lead.style.pointerEvents = 'none';
+    try { lead.animate([{ opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).onfinish = drop; } catch (e) { drop(); }
+  }
+  function nogl() { root.classList.add('nogl', 'calm'); root.classList.remove('live'); drop(); calm = true; }
   var ok = boot(); if (!ok) nogl();
   function begin() {
     if (begin.on) return; begin.on = true;
     if (ok) { var bad = [PR.main, PR.blur, PR.comb].some(function (p) { return !gl.getProgramParameter(p.p, gl.LINK_STATUS); }); if (bad) { gl = null; ok = false; nogl(); } }
     again();
     if (calm) { if (gl) { while (later.length) later.shift()(); X.on = true; } root.classList.add('is-in', 'is-lit', 'is-done'); stops.concat(whys).forEach(function (e) { e.classList.add('on'); }); frame(true); W.__ready = true; W.addEventListener('scroll', function () { S = W.scrollY; frame(true); }, { passive: true }); if (jump) jump.scrollIntoView(); return; }
-    if (still || jump) { settle(); if (jump) goTo(jump.getBoundingClientRect().top + W.scrollY); return; }
+    if (still || jump) { settle(); if (jump) { if (lenis) lenis.resize(); goTo(jump.getBoundingClientRect().top + W.scrollY); } return; }
     if (lenis) lenis.stop(); intro.on = true; live = true; intro.time(0); root.classList.add('is-lit');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); wake(); setTimeout(rest, 350); }); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { performance.mark('go'); last = 0; intro.play(); open(320); wake(); setTimeout(rest, 350); }); });
   }
   /* the program is compiled in the background; the fonts come in meanwhile */
   Promise.all(['560 40px Bodoni', '400 17px Jost', '500 17px Jost'].map(function (f) { return Promise.resolve(d.fonts.load(f)).catch(function () {}); }).concat(new Promise(function (r) {
